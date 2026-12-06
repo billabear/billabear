@@ -41,6 +41,13 @@ class ApiKeyAuthenticator extends AbstractAuthenticator
     {
         $apiKey = $request->headers->get('X-API-KEY');
         if (null === $apiKey) {
+            // Stripe compatible clients send the key as a bearer token.
+            $authorization = (string) $request->headers->get('Authorization', '');
+            if (str_starts_with($authorization, 'Bearer ')) {
+                $apiKey = substr($authorization, 7);
+            }
+        }
+        if (null === $apiKey || '' === $apiKey) {
             // The token header was empty, authentication fails with HTTP Status
             // Code 401 "Unauthorized"
             throw new CustomUserMessageAuthenticationException('No API token provided');
